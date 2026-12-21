@@ -784,6 +784,31 @@ def test_body_binding_json():
     assert b''.join(app(env, start_response)) == json_bytes
 
 
+def test_body_binding_json_suffix():
+    url = '/url'
+    json_bytes = b'{"A": 1}'
+    env = {
+        'REQUEST_METHOD': 'POST',
+        'PATH_INFO': url,
+        'CONTENT_TYPE': 'application/vnd.example+json',
+        'wsgi.input': io.BytesIO(json_bytes),
+        'CONTENT_LENGTH': f'{len(json_bytes)}',
+    }
+
+    router = PathRouter()
+
+    @router.post(url)
+    def endpoint(body: Body[dict]) -> dict:
+        return body
+
+    app = WsgiApp(router)
+
+    def start_response(status, headers):
+        pass
+
+    assert b''.join(app(env, start_response)) == json_bytes
+
+
 def test_body_binding_form():
     url = '/url'
     form_bytes = b''

@@ -150,9 +150,11 @@ class Request:
         # rfc3875 media-type parts type / subtype are case-insensitive
         return _parse_header(self.environ.get(_WSGI_CONTENT_TYPE_HEADER))
 
-    @property
-    def content_type_application_with_json_suffix(self) -> bool:
+    @cached_property
+    def content_type_is_json(self) -> bool:
         ct = self.content_type
+        if ct == _CONTENT_TYPE_APPLICATION_JSON:
+            return True
         return ct is not None and ct.startswith(_CONTENT_TYPE_PREFIX_APPLICATION) \
             and ct.split(';', 1)[0].rstrip().endswith(_CONTENT_TYPE_SUFFIX_JSON)
 
@@ -189,7 +191,7 @@ class Request:
 
     @property
     def json(self) -> Any:
-        if self.content_type != _CONTENT_TYPE_APPLICATION_JSON and not self.content_type_application_with_json_suffix:
+        if not self.content_type_is_json:
             raise HTTPError(HTTPStatus.UNSUPPORTED_MEDIA_TYPE)
 
         try:
@@ -390,7 +392,7 @@ class WsgiApp:
 
         body_binding = endpoint.body_binding
         if body_binding is not None:
-            if req.content_type == _CONTENT_TYPE_APPLICATION_JSON:
+            if req.content_type_is_json:
                 data = req.json
             else:
                 data = req.form

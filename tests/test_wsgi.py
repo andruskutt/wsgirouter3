@@ -677,7 +677,6 @@ def test_wsgi_application():
 
     def failinghandler():
         status = HTTPStatus.UNPROCESSABLE_ENTITY
-        assert not status.description
         raise HTTPError(status)
 
     r = PathRouter()

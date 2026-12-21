@@ -22,9 +22,10 @@ from urllib.parse import parse_qsl
 from uuid import UUID
 
 __all__ = [
+    'Body', 'CacheControl',
     'HTTPError', 'MethodNotAllowedError', 'NotFoundError',
-    'PathRouter', 'PathParameter', 'RouteDefinition',
-    'Request', 'WsgiApp', 'WsgiAppConfig', 'Query', 'Body', 'CacheControl',
+    'PathParameter', 'PathRouter', 'Query',
+    'RouteDefinition', 'Request', 'WsgiApp', 'WsgiAppConfig',
 ]
 
 _ACCEPT_ENCODING_HEADER: Final = 'Accept-Encoding'
@@ -90,7 +91,7 @@ class cached_property:  # noqa: N801
 
     def __init__(self, func: Callable[[Any], Any]) -> None:
         self.func = func
-        self.attrname: Optional[str] = None
+        self.attrname: str | None = None
         self.__doc__ = func.__doc__
 
     def __set_name__(self, owner: type[Any], name: str) -> None:
@@ -101,7 +102,7 @@ class cached_property:  # noqa: N801
                 f'Cannot assign the same cached_property to two different names ({self.attrname!r} and {name!r}).'
             )
 
-    def __get__(self, instance: Any, owner: Optional[type[Any]] = None) -> Any:
+    def __get__(self, instance: Any, owner: type[Any] | None = None) -> Any:
         if instance is None:
             return self
         if self.attrname is None:
@@ -113,14 +114,14 @@ class cached_property:  # noqa: N801
 
 
 class HTTPError(Exception):
-    def __init__(self, status: HTTPStatus, result: Any = None, headers: Optional[dict[str, Any]] = None) -> None:
+    def __init__(self, status: HTTPStatus, result: Any = None, headers: dict[str, Any] | None = None) -> None:
         self.status = status
         self.result = status.description if result is None and status not in _STATUSES_WITHOUT_CONTENT else result
         self.headers = headers
 
 
 class NotFoundError(HTTPError):
-    def __init__(self, path_info: Optional[str]) -> None:
+    def __init__(self, path_info: str | None) -> None:
         super().__init__(HTTPStatus.NOT_FOUND)
         self.path_info = path_info
 
@@ -146,7 +147,7 @@ class Request:
             raise HTTPError(HTTPStatus.BAD_REQUEST) from e
 
     @cached_property
-    def content_type(self) -> Optional[str]:
+    def content_type(self) -> str | None:
         # rfc3875 media-type parts type / subtype are case-insensitive
         return _parse_header(self.environ.get(_WSGI_CONTENT_TYPE_HEADER))
 
@@ -211,13 +212,13 @@ class Request:
 
 @dataclass
 class WsgiAppConfig:
-    before_request: Optional[Callable[[Request], None]] = None
-    after_request: Optional[Callable[[int, dict[str, Any], WsgiEnviron], None]] = None
+    before_request: Callable[[Request], None] | None = None
+    after_request: Callable[[int, dict[str, Any], WsgiEnviron], None] | None = None
     result_converters: list[
         tuple[Callable[[Any], bool], Callable[[Any, WsgiHeaders], Iterable[bytes]]]
     ] = field(default_factory=list)
     default_str_content_type: str = 'text/plain;charset=utf-8'
-    max_request_content_length: Optional[int] = None
+    max_request_content_length: int | None = None
     compress_content_types = frozenset((_CONTENT_TYPE_APPLICATION_JSON,))
     compress_level = 2
     compress_min_response_length = 1000
@@ -311,7 +312,7 @@ class WsgiAppConfig:
 
     def error_handler(self, environ: WsgiEnviron, exc: Exception) -> Any:
         if not isinstance(exc, HTTPError):
-            _logger.exception('Unhandled exception', exc_info=exc)
+            _logger.error('Unhandled exception', exc_info=exc)
 
             exc = HTTPError(HTTPStatus.INTERNAL_SERVER_ERROR)
 
@@ -339,7 +340,7 @@ class WsgiApp:
     route_options_key: str = 'route.options'
     routing_args_key: str = 'wsgiorg.routing_args'
 
-    def __init__(self, router: 'PathRouter', config: Optional[WsgiAppConfig] = None) -> None:
+    def __init__(self, router: 'PathRouter', config: WsgiAppConfig | None = None) -> None:
         self.router = router
         self.config = config or WsgiAppConfig()
 
@@ -392,11 +393,7 @@ class WsgiApp:
 
         body_binding = endpoint.body_binding
         if body_binding is not None:
-            if req.content_type_is_json:
-                data = req.json
-            else:
-                data = req.form
-
+            data = req.json if req.content_type_is_json else req.form
             kwargs[body_binding[0]] = self.config.binder(data, body_binding[1])
 
         request_binding = endpoint.request_binding
@@ -438,22 +435,22 @@ CacheControl.no_store = CacheControl('no-store')
 
 class Endpoint:
     __slots__ = (
-        'handler', 'defaults', 'options', 'consumes', 'produces',
-        'query_binding', 'body_binding', 'request_binding', 'cache_control'
+        'body_binding', 'cache_control', 'consumes', 'defaults', 'handler', 'options',
+        'produces', 'query_binding', 'request_binding',
     )
 
     def __init__(self, handler: Callable[..., Any],
-                 defaults: Optional[Mapping[str, Any]], options: Any,
-                 consumes: Union[str, Iterable[str], None], produces: Optional[str],
-                 query_binding: Optional[tuple[str, Any]],
-                 body_binding: Optional[tuple[str, Any]],
-                 request_binding: Optional[tuple[str, Any]],
-                 cache_control: Optional[CacheControl]) -> None:
+                 defaults: Mapping[str, Any] | None, options: Any,
+                 consumes: str | Iterable[str] | None, produces: str | None,
+                 query_binding: tuple[str, Any] | None,
+                 body_binding: tuple[str, Any] | None,
+                 request_binding: tuple[str, Any] | None,
+                 cache_control: CacheControl | None) -> None:
         self.handler = handler
         self.defaults = dict(defaults) if defaults else None
         self.options = options
         if consumes:
-            self.consumes: Optional[frozenset[str]] = frozenset((consumes,) if isinstance(consumes, str) else consumes)
+            self.consumes: frozenset[str] | None = frozenset((consumes,) if isinstance(consumes, str) else consumes)
         else:
             self.consumes = None
         self.produces = produces
@@ -464,7 +461,7 @@ class Endpoint:
 
 
 class PathEntry:
-    __slots__ = ('mapping', 'parameter', 'methodmap', 'subrouter')
+    __slots__ = ('mapping', 'methodmap', 'parameter', 'subrouter')
 
     def __init__(self) -> None:
         self.mapping: dict[str, 'PathEntry'] = {}
@@ -571,7 +568,7 @@ _DEFAULT_PARAMETER_TYPE_MAP: Final = {
 class PathRouter:
     # path parameter markers, by default RFC 6570 level 1
     path_parameter_start: str = '{'
-    path_parameter_end: Optional[str] = '}'
+    path_parameter_end: str | None = '}'
     # handler parameter types to be injected with request wrapper created by config.request_factory
     supported_request_types: set[type[Request]] = {Request}
 
@@ -634,11 +631,11 @@ class PathRouter:
     def route(self,
               route_path: str,
               methods: Iterable[str],
-              defaults: Optional[Mapping[str, Any]] = None,
+              defaults: Mapping[str, Any] | None = None,
               options: Any = None,
-              consumes: Union[str, Iterable[str], None] = None,
-              produces: Optional[str] = None,
-              cache_control: Optional[CacheControl] = None) -> Callable[[F], F]:
+              consumes: str | Iterable[str] | None = None,
+              produces: str | None = None,
+              cache_control: CacheControl | None = None) -> Callable[[F], F]:
         def wrapper(handler: F) -> F:
             self.add_route(route_path, methods, handler, defaults, options, consumes, produces, cache_control)
             return handler
@@ -656,11 +653,11 @@ class PathRouter:
                   route_path: str,
                   methods: Iterable[str],
                   handler: Callable[..., Any],
-                  defaults: Optional[Mapping[str, Any]] = None,
+                  defaults: Mapping[str, Any] | None = None,
                   options: Any = None,
-                  consumes: Union[str, Iterable[str], None] = None,
-                  produces: Optional[str] = None,
-                  cache_control: Optional[CacheControl] = None) -> None:
+                  consumes: str | Iterable[str] | None = None,
+                  produces: str | None = None,
+                  cache_control: CacheControl | None = None) -> None:
         if not (route_path and route_path.startswith(_PATH_SEPARATOR)):
             raise ValueError(f'Route path must start with {_PATH_SEPARATOR}')
         if not methods:
@@ -738,8 +735,8 @@ class PathRouter:
 
     def parse_route_path(self,
                          route_path: str,
-                         signature: Optional[inspect.Signature],
-                         type_hints: Optional[Mapping[str, Any]]) -> tuple[PathEntry, set[str]]:
+                         signature: inspect.Signature | None,
+                         type_hints: Mapping[str, Any] | None) -> tuple[PathEntry, set[str]]:
         entry = self.root
         parameter_names: set[str] = set()
 
@@ -812,7 +809,7 @@ class PathRouter:
                               parameter_names: set[str],
                               parameters: list[inspect.Parameter],
                               type_hints: Mapping[str, Any],
-                              binding_type: Any) -> Optional[tuple[str, Any]]:
+                              binding_type: Any) -> tuple[str, Any] | None:
         is_request_binding = binding_type is Request
         if is_request_binding:
             bindings = [p for p in parameters if type_hints.get(p.name) in self.supported_request_types]
@@ -871,8 +868,8 @@ class PathRouter:
             )
 
     def get_routes(self) -> Iterable[RouteDefinition]:
-        def walk_children(path: list[Union[str, PathParameter]],
-                          path_segment: Union[str, PathParameter],
+        def walk_children(path: list[str | PathParameter],
+                          path_segment: str | PathParameter,
                           entry: PathEntry) -> Iterable[RouteDefinition]:
             path.append(path_segment)
             try:
@@ -880,7 +877,7 @@ class PathRouter:
             finally:
                 path.pop()
 
-        def walk_route_tree(path: list[Union[str, PathParameter]], entry: PathEntry) -> Iterable[RouteDefinition]:
+        def walk_route_tree(path: list[str | PathParameter], entry: PathEntry) -> Iterable[RouteDefinition]:
             if entry.methodmap:
                 current_path = tuple(path)
                 for method, endpoint in entry.methodmap.items():
@@ -900,12 +897,12 @@ class PathRouter:
         return walk_route_tree([], self.root)
 
 
-def _parse_header(header: Optional[str]) -> Optional[str]:
+def _parse_header(header: str | None) -> str | None:
     # pretend all header values are case-insensitive
     return header.split(';', 1)[0].strip().lower() if header else None
 
 
-def _parse_header_with_quality(header: str) -> Optional[str]:
+def _parse_header_with_quality(header: str) -> str | None:
     header_parts = header.split(';')
     for parameter in header_parts[1:]:
         # XXX require positive quality value
@@ -922,12 +919,12 @@ def _split_route_path(route_path: str) -> list[str]:
     return path_segments[1:] if route_path.startswith(_PATH_SEPARATOR) else path_segments
 
 
-def _decode_url_encoded(url: Optional[str]) -> dict[str, str]:
+def _decode_url_encoded(url: str | None) -> dict[str, str]:
     if not url:
         return {}
 
     try:
-        data = {}
+        data: dict[str, str] = {}
         # XXX return single/first value for each parameter only
         for name, value in parse_qsl(url, strict_parsing=True):
             if name not in data:

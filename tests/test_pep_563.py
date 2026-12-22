@@ -23,7 +23,7 @@ def test_int_handler():
     app = WsgiApp(r)
 
     environ = {'REQUEST_METHOD': 'GET', 'PATH_INFO': f'{url}/abcdef'}
-    assert (b'abcdef',) == app(environ, _start_response)
+    assert app(environ, _start_response) == (b'abcdef',)
 
 
 def test_uuid_handler():
@@ -38,7 +38,7 @@ def test_uuid_handler():
 
     req = str(uuid.uuid4())
     environ = {'REQUEST_METHOD': 'GET', 'PATH_INFO': f'{url}/{req}'}
-    assert (req.encode(),) == app(environ, _start_response)
+    assert app(environ, _start_response) == (req.encode(),)
 
 
 def test_body_handler():
@@ -73,4 +73,4 @@ def test_query_handler():
     app = WsgiApp(r)
 
     environ = {'REQUEST_METHOD': 'GET', 'PATH_INFO': url, 'QUERY_STRING': 'abc=def'}
-    assert (b'{"abc": "def"}',) == app(environ, _start_response)
+    assert app(environ, _start_response) == (b'{"abc": "def"}',)

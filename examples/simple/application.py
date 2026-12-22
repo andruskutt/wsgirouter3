@@ -5,7 +5,6 @@ from wsgiref.simple_server import make_server
 
 from wsgirouter3 import PathRouter, Query, Request, WsgiApp
 
-
 _NO_CONTENT = HTTPStatus.NO_CONTENT,
 
 router = PathRouter()

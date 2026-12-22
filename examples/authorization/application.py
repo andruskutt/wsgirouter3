@@ -5,7 +5,6 @@ from wsgiref.simple_server import make_server
 
 from wsgirouter3 import HTTPError, PathRouter, Request, WsgiApp
 
-
 router = PathRouter()
 # options can be anything, we use dict for simplicity
 _PUBLIC_ROUTE = {'authorization': False}

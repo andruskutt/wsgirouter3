@@ -1,5 +1,4 @@
-"""
-WSGI router.
+"""WSGI router.
 
 Homepage: https://github.com/andruskutt/wsgirouter3
 
@@ -12,8 +11,9 @@ import json
 import logging
 import re
 import zlib
-from collections.abc import Callable, Iterable, Mapping
-from dataclasses import asdict as dataclass_asdict, dataclass, field, is_dataclass
+from collections.abc import Callable, Iterable, Mapping, Set
+from dataclasses import asdict as dataclass_asdict
+from dataclasses import dataclass, field, is_dataclass
 from http import HTTPStatus
 from http.cookies import SimpleCookie
 from types import GeneratorType, UnionType
@@ -22,10 +22,18 @@ from urllib.parse import parse_qsl
 from uuid import UUID
 
 __all__ = [
-    'Body', 'CacheControl',
-    'HTTPError', 'MethodNotAllowedError', 'NotFoundError',
-    'PathParameter', 'PathRouter', 'Query',
-    'RouteDefinition', 'Request', 'WsgiApp', 'WsgiAppConfig',
+    'Body',
+    'CacheControl',
+    'HTTPError',
+    'MethodNotAllowedError',
+    'NotFoundError',
+    'PathParameter',
+    'PathRouter',
+    'Query',
+    'Request',
+    'RouteDefinition',
+    'WsgiApp',
+    'WsgiAppConfig',
 ]
 
 _ACCEPT_ENCODING_HEADER: Final = 'Accept-Encoding'
@@ -83,8 +91,8 @@ _logger: Final = logging.getLogger('wsgirouter3')
 
 # To be removed when python 3.12 is minimal supported version
 class cached_property:  # noqa: N801
-    """
-    Cached property implementation.
+
+    """Cached property implementation.
 
     Implementation without locking, see: https://github.com/python/cpython/issues/87634
     """
@@ -361,7 +369,7 @@ class WsgiApp:
             environ[self.routing_args_key] = (_NO_POSITIONAL_ARGS, kwargs)
 
             result = endpoint.handler(**kwargs)
-        except Exception as exc:  # noqa: B902
+        except Exception as exc:  # noqa: BLE001
             result = self.config.error_handler(environ, exc)
 
         # XXX error handling for result conversion and after request hook
@@ -490,10 +498,12 @@ class PathEntry:
 
 
 class QueryBinding:
+
     """Marker for query string binding."""
 
 
 class BodyBinding:
+
     """Marker for body binding."""
 
 
@@ -570,7 +580,7 @@ class PathRouter:
     path_parameter_start: str = '{'
     path_parameter_end: str | None = '}'
     # handler parameter types to be injected with request wrapper created by config.request_factory
-    supported_request_types: set[type[Request]] = {Request}
+    supported_request_types: Set[type[Request]] = frozenset((Request,))
 
     def __init__(self) -> None:
         self.root = PathEntry()

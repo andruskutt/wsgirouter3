@@ -47,7 +47,7 @@ def test_request_bad_content_length():
 
     assert r.content_length == -2
     with pytest.raises(HTTPError) as exc_info:
-        r.body
+        r.body  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.BAD_REQUEST
 
 
@@ -64,7 +64,7 @@ def test_request_bad_query_string():
     env = {'REQUEST_METHOD': 'GET', 'QUERY_STRING': 'abc'}
     r = Request(WsgiAppConfig(), env)
     with pytest.raises(HTTPError) as exc_info:
-        r.query_parameters
+        r.query_parameters  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.BAD_REQUEST
 
 
@@ -73,7 +73,7 @@ def test_request_invalid_content_length():
     r = Request(WsgiAppConfig(), env)
 
     with pytest.raises(HTTPError) as exc_info:
-        r.content_length
+        r.content_length  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.BAD_REQUEST
 
 
@@ -83,7 +83,7 @@ def test_request_missing_content_length():
 
     assert r.content_length == 0
     with pytest.raises(HTTPError) as exc_info:
-        r.body
+        r.body  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.LENGTH_REQUIRED
 
 
@@ -94,7 +94,7 @@ def test_request_max_request_content_length():
     r = Request(conf, env)
 
     with pytest.raises(HTTPError) as exc_info:
-        r.body
+        r.body  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.REQUEST_ENTITY_TOO_LARGE
 
 
@@ -151,7 +151,7 @@ def test_request_bad_form():
     }
 
     with pytest.raises(HTTPError) as exc_info:
-        Request(conf, env).form
+        Request(conf, env).form  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
 
 
@@ -159,7 +159,7 @@ def test_request_json():
     r = Request(WsgiAppConfig(), {})
 
     with pytest.raises(HTTPError) as exc_info:
-        r.json
+        r.json  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
 
     json_bytes = b'{"A": 1, "B": true, "C": null, "D": 0.1}'
@@ -179,27 +179,27 @@ def test_request_json_suffix():
     r = Request(conf, {})
 
     with pytest.raises(HTTPError) as exc_info:
-        r.json
+        r.json  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
 
     r = Request(conf, {'CONTENT_TYPE': 'application/not-a-json'})
     with pytest.raises(HTTPError) as exc_info:
-        r.json
+        r.json  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
 
     r = Request(conf, {'CONTENT_TYPE': 'application/x.json'})
     with pytest.raises(HTTPError) as exc_info:
-        r.json
+        r.json  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
 
     r = Request(conf, {'CONTENT_TYPE': 'application/html; parameter=html+json'})
     with pytest.raises(HTTPError) as exc_info:
-        r.json
+        r.json  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
 
     r = Request(conf, {'CONTENT_TYPE': 'application/x.media-type+super-json'})
     with pytest.raises(HTTPError) as exc_info:
-        r.json
+        r.json  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.UNSUPPORTED_MEDIA_TYPE
 
     json_bytes = b'{"A": 1, "B": true, "C": null, "D": 0.1}'
@@ -233,7 +233,7 @@ def test_request_bad_json():
     config.json_deserializer = functools.partial(json.loads, cls=JSONDecoder)
     r = Request(config, env)
     with pytest.raises(HTTPError) as exc_info:
-        r.json
+        r.json  # noqa: B018
     assert exc_info.value.args[0] == HTTPStatus.BAD_REQUEST
 
 
@@ -394,7 +394,7 @@ def test_response_invalid_json():
     conf = WsgiAppConfig()
 
     with pytest.raises(TypeError, match='Object of type Decimal'):
-        conf.json_serializer(decimal.Decimal('0'))
+        conf.json_serializer(decimal.Decimal(0))
 
 
 def test_request_content_negotiation():
@@ -924,7 +924,7 @@ def test_cached_property():
     assert calc1_called == 1
 
     if sys.version_info >= (3, 12):
-        # Exceptions raised in a typeobject’s __set_name__ method are no longer wrapped by a RuntimeError.
+        # Exceptions raised in a typeobject __set_name__ method are no longer wrapped by a RuntimeError.
         # Context information is added to the exception as a PEP 678 note.
         with pytest.raises(TypeError, match='Cannot assign the same cached_property to two different names'):
             class B:

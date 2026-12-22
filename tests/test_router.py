@@ -159,7 +159,7 @@ def test_annotated_routes():
     r = PathRouter()
     methods = ('GET',)
 
-    def handler(uid: Annotated[uuid.UUID, 'something']):
+    def handler(uid: Annotated[uuid.UUID, 'something']):  # noqa: F821
         pass
 
     r.add_route('/{uid}', methods, handler)
@@ -170,6 +170,7 @@ def test_bad_path_parameter_implementation():
     r = PathRouter()
 
     class BadPathParameterImplementation(PathParameter):
+
         """No match/accept override."""
 
     r.parameter_types[float] = BadPathParameterImplementation
@@ -189,6 +190,7 @@ def test_partially_bad_path_parameter_implementation():
     r = PathRouter()
 
     class PartiallyBadPathParameterImplementation(PathParameter):
+
         """No accept override."""
 
         def match(self, path_segment: str) -> bool:
@@ -504,7 +506,7 @@ def test_path_parameter_defaults_annotated():
     r = PathRouter()
     methods = ('GET',)
 
-    def handler_with_annotated(data: Annotated[dict, 'abc', 123]):
+    def handler_with_annotated(data: Annotated[dict, 'abc', 123]):  # noqa: F821
         pass
 
     r.add_route('/prefix/path', methods, handler_with_annotated, defaults={'data': {}})

@@ -32,7 +32,7 @@ Multiple routes can point to same handler:
 ```python
 @router.get('/abc', defaults={'variable': None})
 @router.get('/abc/{variable}')
-def with_optional_parameter(variable: Optional[str]):
+def with_optional_parameter(variable: str | None):
     pass
 ```
 
@@ -44,7 +44,7 @@ def get() -> dict:
     return {'field': 'value'}
 
 @router.post('/post', consumes='application/json')
-def post_with_json(req: Request) -> Tuple[int]:
+def post_with_json(req: Request) -> tuple[int]:
     data = req.json
     return 204,
 ```
@@ -57,7 +57,7 @@ def get(query: Query[dict]) -> dict:
     return query
 
 @router.post('/post', consumes='application/json')
-def post_with_json(data: Body[dict]) -> Tuple[int]:
+def post_with_json(data: Body[dict]) -> tuple[int]:
     # do something with data
     return 204,
 ```

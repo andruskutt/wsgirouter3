@@ -1,7 +1,6 @@
 """Examples for wsgirouter3."""
 
 from http import HTTPStatus
-from typing import Optional
 from wsgiref.simple_server import make_server
 
 from wsgirouter3 import PathRouter, Query, Request, WsgiApp
@@ -30,7 +29,7 @@ def post_with_id(some_id: int) -> tuple:
 # multiple routes for same endpoint
 @router.put('/put', defaults={'some_id': None})
 @router.put('/put/{some_id}')
-def put_with_id(some_id: Optional[int]) -> tuple:
+def put_with_id(some_id: int | None) -> tuple:
     return _NO_CONTENT
 
 

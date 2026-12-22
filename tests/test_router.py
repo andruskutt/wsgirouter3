@@ -211,14 +211,23 @@ def test_optional_routes():
     r = PathRouter()
     methods = ('GET',)
 
-    def handler(req: Optional[int]):
+    def handler1(req: Optional[int]):
         pass
 
-    r.add_route('/{req}', methods, handler)
+    def handler2(req: int | None):
+        pass
 
-    environ = {'REQUEST_METHOD': methods[0], 'PATH_INFO': '/123'}
+    r.add_route('/h1/{req}', methods, handler1)
+    r.add_route('/h2/{req}', methods, handler2)
+
+    environ = {'REQUEST_METHOD': methods[0], 'PATH_INFO': '/h1/123'}
     endpoint, path_parameters = r(environ)
-    assert endpoint.handler == handler
+    assert endpoint.handler == handler1
+    assert path_parameters == {'req': 123}
+
+    environ = {'REQUEST_METHOD': methods[0], 'PATH_INFO': '/h2/123'}
+    endpoint, path_parameters = r(environ)
+    assert endpoint.handler == handler2
     assert path_parameters == {'req': 123}
 
 
@@ -480,7 +489,7 @@ def test_path_parameter_defaults_optional():
     r = PathRouter()
     methods = ('GET',)
 
-    def handler_with_opt(int_param: int, opt_str_param: Optional[str]):
+    def handler_with_opt(int_param: int, opt_str_param: str | None):
         pass
 
     r.add_route('/optprefix/{int_param}/path', methods, handler_with_opt, defaults={'opt_str_param': None})

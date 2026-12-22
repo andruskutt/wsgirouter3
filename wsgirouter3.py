@@ -16,7 +16,7 @@ from collections.abc import Callable, Iterable, Mapping
 from dataclasses import asdict as dataclass_asdict, dataclass, field, is_dataclass
 from http import HTTPStatus
 from http.cookies import SimpleCookie
-from types import GeneratorType
+from types import GeneratorType, UnionType
 from typing import Annotated, Any, Final, Optional, TypeVar, Union, get_args, get_origin, get_type_hints
 from urllib.parse import parse_qsl
 from uuid import UUID
@@ -852,7 +852,8 @@ class PathRouter:
         for default_name, default_value in defaults.items():
             annotation = type_hints.get(default_name)
             if default_value is None:
-                if not (get_origin(annotation) is Union and [a for a in get_args(annotation) if a is _NONE_TYPE]):
+                origin = get_origin(annotation)
+                if not (origin in (Union, UnionType) and [a for a in get_args(annotation) if a is _NONE_TYPE]):
                     # None not supported
                     wrong_type.append(default_name)
             else:
@@ -947,7 +948,7 @@ def _unwrap_type_annotation(annotation: Any) -> Any:
         annotation = get_args(annotation)[0]
 
     origin = get_origin(annotation)
-    if origin is Union:
+    if origin is Union or origin is UnionType:
         union_args = [a for a in get_args(annotation) if a is not _NONE_TYPE]
         if len(union_args) == 1:
             return union_args[0]

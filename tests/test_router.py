@@ -170,7 +170,6 @@ def test_bad_path_parameter_implementation():
     r = PathRouter()
 
     class BadPathParameterImplementation(PathParameter):
-
         """No match/accept override."""
 
     r.parameter_types[float] = BadPathParameterImplementation
@@ -190,7 +189,6 @@ def test_partially_bad_path_parameter_implementation():
     r = PathRouter()
 
     class PartiallyBadPathParameterImplementation(PathParameter):
-
         """No accept override."""
 
         def match(self, path_segment: str) -> bool:
@@ -483,8 +481,9 @@ def test_path_parameter_defaults():
     with pytest.raises(ValueError, match='defaults str_param, bool_param: incompatible types'):
         r.add_route('/prefix/{int_param}/path', methods, handler, defaults={'str_param': None, 'bool_param': 123})
 
-    r.add_route('/prefix/{int_param}/path', methods, handler, defaults={'str_param': 'this is a string',
-                                                                        'bool_param': False})
+    r.add_route(
+        '/prefix/{int_param}/path', methods, handler, defaults={'str_param': 'this is a string', 'bool_param': False}
+    )
 
 
 def test_path_parameter_defaults_optional():
@@ -721,7 +720,10 @@ def test_direct_mapping():
     assert len(router.direct_mapping) == 4
 
     assert set(router.direct_mapping) == {
-        '/withdefault/subpath', '/bindings', '/subroutes/subroutes', '/subroutes/subroutes/subpath'
+        '/withdefault/subpath',
+        '/bindings',
+        '/subroutes/subroutes',
+        '/subroutes/subroutes/subpath',
     }
 
 

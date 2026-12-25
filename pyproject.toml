@@ -45,7 +45,7 @@ quote-style = "single"
 
 [tool.ruff.lint]
 select = ["A", "B", "BLE", "C4", "C90", "D", "E", "F", "FURB", "G", "I", "ISC", "LOG", "N", "PERF", "PLC", "PLE", "PLW", "Q", "RET", "RUF", "SIM", "W"]
-ignore = ["D101", "D102", "D103", "D104", "D105", "D107", "D211", "D213"]
+ignore = ["D101", "D102", "D103", "D104", "D105", "D107", "D203", "D211", "D213"]
 
 [tool.ruff.lint.flake8-quotes]
 inline-quotes = "single"

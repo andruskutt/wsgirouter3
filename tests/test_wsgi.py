@@ -250,10 +250,7 @@ def test_response_conversion_tuple():
     assert conf.result_handler(env, (204, None, with_headers[2])) == with_headers
 
     with_headers = (HTTPStatus.NO_CONTENT, (b'',), {'header': 'val'})
-    assert conf.result_handler(
-        env,
-        (HTTPStatus.NO_CONTENT, None, with_headers[2])
-    ) == with_headers
+    assert conf.result_handler(env, (HTTPStatus.NO_CONTENT, None, with_headers[2])) == with_headers
 
 
 def test_response_conversion_dict():
@@ -287,13 +284,10 @@ def test_response_conversion_binary():
     env = {'REQUEST_METHOD': 'GET'}
 
     with_headers = (HTTPStatus.OK, b'1234', {'Content-Type': 'octet/stream'})
-    assert conf.result_handler(
-        env,
-        with_headers
-    ) == (
+    assert conf.result_handler(env, with_headers) == (
         with_headers[0],
         (with_headers[1],),
-        {'Content-Type': 'octet/stream', 'Content-Length': '4'}
+        {'Content-Type': 'octet/stream', 'Content-Length': '4'},
     )
 
 
@@ -379,7 +373,7 @@ def test_custom_response():
 
     def result_converter(result: Custom, headers: dict):
         headers['Content-Length'] = str(len(result.data))
-        return result.data,
+        return (result.data,)
 
     app = WsgiApp(router)
     app.config.result_converters.append((lambda result: isinstance(result, Custom), result_converter))
@@ -524,7 +518,7 @@ def test_response_compression_with_etag():
 
     @router.get(url)
     def json_endpoint() -> tuple[int, dict, dict]:
-        return 200, {'a': 1, 'b': secrets.token_hex(strlen)}, {'ETag': etag}
+        return (200, {'a': 1, 'b': secrets.token_hex(strlen)}, {'ETag': etag})
 
     app = WsgiApp(router)
     assert strlen >= app.config.compress_min_response_length
@@ -601,7 +595,7 @@ def test_hooks():
     def endpoint():
         nonlocal endpoint_called
         endpoint_called = True
-        return 200, '01234'
+        return (200, '01234')
 
     router = PathRouter()
     router.add_route(url, ('GET',), endpoint)
@@ -630,7 +624,7 @@ def test_options_availability_in_hooks():
     def handler(req: Request):
         opts = req.environ[app.route_options_key]
         assert opts is route_options
-        return 204,
+        return (204,)
 
     def before_request(req: Request) -> None:
         opts = req.environ[app.route_options_key]
@@ -708,7 +702,7 @@ def test_wsgi_application_head_method():
     env = {'REQUEST_METHOD': 'HEAD', 'PATH_INFO': url}
     assert app(env, start_response) == (b'',)
     assert got_headers
-    assert any(r[0] == 'Allow' for r in got_headers)
+    assert any(r[0] == 'Allow' and r[1] == 'GET' for r in got_headers)
 
     url = '/url/withhead'
     r.add_route(url, ('GET', 'HEAD'), lambda: {})
@@ -927,10 +921,12 @@ def test_cached_property():
         # Exceptions raised in a typeobject __set_name__ method are no longer wrapped by a RuntimeError.
         # Context information is added to the exception as a PEP 678 note.
         with pytest.raises(TypeError, match='Cannot assign the same cached_property to two different names'):
+
             class B:
                 calc2 = A.calc1
     else:
         with pytest.raises(RuntimeError, match='Error calling __set_name__') as exc:
+
             class B:
                 calc2 = A.calc1
 

@@ -22,6 +22,7 @@ Response compression. By default enabled for application/json. Configurable comp
 def literal():
     pass
 
+
 @router.get('/abc/{variable}')
 def parameterized(variable: str):
     pass
@@ -43,10 +44,11 @@ Content negotiation:
 def get() -> dict:
     return {'field': 'value'}
 
+
 @router.post('/post', consumes='application/json')
 def post_with_json(req: Request) -> tuple[int]:
     data = req.json
-    return 204,
+    return (204,)
 ```
 
 Query string and request body binding:
@@ -56,10 +58,11 @@ Query string and request body binding:
 def get(query: Query[dict]) -> dict:
     return query
 
+
 @router.post('/post', consumes='application/json')
 def post_with_json(data: Body[dict]) -> tuple[int]:
     # do something with data
-    return 204,
+    return (204,)
 ```
 
 Handler return type handling:
@@ -80,6 +83,7 @@ Cache control for responses:
 @router.get('/no-store', cache_control=CacheControl.no_store)
 def no_store() -> dict:
     return {'a': 1}
+
 
 @router.get('/store', cache_control=CacheControl.of(max_age=600, private=False))
 def store() -> dict:

@@ -91,7 +91,6 @@ _logger: Final = logging.getLogger('wsgirouter3')
 
 # To be removed when python 3.12 is minimal supported version
 class cached_property:  # noqa: N801
-
     """Cached property implementation.
 
     Implementation without locking, see: https://github.com/python/cpython/issues/87634
@@ -164,8 +163,11 @@ class Request:
         ct = self.content_type
         if ct == _CONTENT_TYPE_APPLICATION_JSON:
             return True
-        return ct is not None and ct.startswith(_CONTENT_TYPE_PREFIX_APPLICATION) \
+        return (
+            ct is not None
+            and ct.startswith(_CONTENT_TYPE_PREFIX_APPLICATION)
             and ct.split(';', 1)[0].rstrip().endswith(_CONTENT_TYPE_SUFFIX_JSON)
+        )
 
     @cached_property
     def cookies(self) -> SimpleCookie:
@@ -222,9 +224,9 @@ class Request:
 class WsgiAppConfig:
     before_request: Callable[[Request], None] | None = None
     after_request: Callable[[int, dict[str, Any], WsgiEnviron], None] | None = None
-    result_converters: list[
-        tuple[Callable[[Any], bool], Callable[[Any, WsgiHeaders], Iterable[bytes]]]
-    ] = field(default_factory=list)
+    result_converters: list[tuple[Callable[[Any], bool], Callable[[Any, WsgiHeaders], Iterable[bytes]]]] = field(
+        default_factory=list
+    )
     default_str_content_type: str = 'text/plain;charset=utf-8'
     max_request_content_length: int | None = None
     compress_content_types = frozenset((_CONTENT_TYPE_APPLICATION_JSON,))
@@ -260,11 +262,13 @@ class WsgiAppConfig:
             result = self.compress_result(environ, result, headers)
         elif isinstance(result, bytes):
             if _CONTENT_TYPE_HEADER not in headers:
+                # TODO: try to use endpoint.produces
                 raise ValueError('Unknown content type for binary result')
 
             result = self.compress_result(environ, result, headers)
         elif isinstance(result, str):
             result = result.encode()
+            # TODO: try to use endpoint.produces
             headers.setdefault(_CONTENT_TYPE_HEADER, self.default_str_content_type)
             result = self.compress_result(environ, result, headers)
         elif not isinstance(result, GeneratorType):
@@ -288,8 +292,11 @@ class WsgiAppConfig:
     def can_compress_result(self, environ: WsgiEnviron, result: bytes, headers: WsgiHeaders) -> bool:
         if self.compress_level != 0 and headers.get(_CONTENT_TYPE_HEADER) in self.compress_content_types:
             accepted_encoding = environ.get(_WSGI_ACCEPT_ENCODING_HEADER)
-            if accepted_encoding is not None and _CONTENT_ENCODING_HEADER not in headers \
-               and len(result) >= self.compress_min_response_length:
+            if (
+                accepted_encoding is not None
+                and _CONTENT_ENCODING_HEADER not in headers
+                and len(result) >= self.compress_min_response_length
+            ):
                 for ae in accepted_encoding.split(','):
                     if _parse_header_with_quality(ae.lstrip()) == _CONTENT_ENCODING_GZIP:
                         return True
@@ -443,17 +450,29 @@ CacheControl.no_store = CacheControl('no-store')
 
 class Endpoint:
     __slots__ = (
-        'body_binding', 'cache_control', 'consumes', 'defaults', 'handler', 'options',
-        'produces', 'query_binding', 'request_binding',
+        'body_binding',
+        'cache_control',
+        'consumes',
+        'defaults',
+        'handler',
+        'options',
+        'produces',
+        'query_binding',
+        'request_binding',
     )
 
-    def __init__(self, handler: Callable[..., Any],
-                 defaults: Mapping[str, Any] | None, options: Any,
-                 consumes: str | Iterable[str] | None, produces: str | None,
-                 query_binding: tuple[str, Any] | None,
-                 body_binding: tuple[str, Any] | None,
-                 request_binding: tuple[str, Any] | None,
-                 cache_control: CacheControl | None) -> None:
+    def __init__(
+        self,
+        handler: Callable[..., Any],
+        defaults: Mapping[str, Any] | None,
+        options: Any,
+        consumes: str | Iterable[str] | None,
+        produces: str | None,
+        query_binding: tuple[str, Any] | None,
+        body_binding: tuple[str, Any] | None,
+        request_binding: tuple[str, Any] | None,
+        cache_control: CacheControl | None,
+    ) -> None:
         self.handler = handler
         self.defaults = dict(defaults) if defaults else None
         self.options = options
@@ -498,12 +517,10 @@ class PathEntry:
 
 
 class QueryBinding:
-
     """Marker for query string binding."""
 
 
 class BodyBinding:
-
     """Marker for body binding."""
 
 
@@ -528,7 +545,6 @@ class PathParameter(PathEntry):
 
 
 class BoolPathParameter(PathParameter):
-
     def match(self, path_segment: str) -> bool:
         return path_segment in _BOOL_VALUES
 
@@ -537,7 +553,6 @@ class BoolPathParameter(PathParameter):
 
 
 class IntPathParameter(PathParameter):
-
     def match(self, path_segment: str) -> bool:
         return bool(path_segment and (path_segment[1:] if path_segment[0] == '-' else path_segment).isdecimal())
 
@@ -546,7 +561,6 @@ class IntPathParameter(PathParameter):
 
 
 class StringPathParameter(PathParameter):
-
     def match(self, path_segment: str) -> bool:
         # do not allow zero-length strings
         return bool(path_segment)
@@ -557,7 +571,6 @@ class StringPathParameter(PathParameter):
 
 
 class UUIDPathParameter(PathParameter):
-
     matcher = re.compile(r'^[\dA-Fa-f]{8}-[\dA-Fa-f]{4}-[\dA-Fa-f]{4}-[\dA-Fa-f]{4}-[\dA-Fa-f]{12}$').match
 
     def match(self, path_segment: str) -> bool:
@@ -638,14 +651,16 @@ class PathRouter:
 
         return endpoint
 
-    def route(self,
-              route_path: str,
-              methods: Iterable[str],
-              defaults: Mapping[str, Any] | None = None,
-              options: Any = None,
-              consumes: str | Iterable[str] | None = None,
-              produces: str | None = None,
-              cache_control: CacheControl | None = None) -> Callable[[F], F]:
+    def route(
+        self,
+        route_path: str,
+        methods: Iterable[str],
+        defaults: Mapping[str, Any] | None = None,
+        options: Any = None,
+        consumes: str | Iterable[str] | None = None,
+        produces: str | None = None,
+        cache_control: CacheControl | None = None,
+    ) -> Callable[[F], F]:
         def wrapper(handler: F) -> F:
             self.add_route(route_path, methods, handler, defaults, options, consumes, produces, cache_control)
             return handler
@@ -659,15 +674,17 @@ class PathRouter:
     put = functools.partialmethod(route, methods=('PUT',))
     query = functools.partialmethod(route, methods=('QUERY',))
 
-    def add_route(self,
-                  route_path: str,
-                  methods: Iterable[str],
-                  handler: Callable[..., Any],
-                  defaults: Mapping[str, Any] | None = None,
-                  options: Any = None,
-                  consumes: str | Iterable[str] | None = None,
-                  produces: str | None = None,
-                  cache_control: CacheControl | None = None) -> None:
+    def add_route(
+        self,
+        route_path: str,
+        methods: Iterable[str],
+        handler: Callable[..., Any],
+        defaults: Mapping[str, Any] | None = None,
+        options: Any = None,
+        consumes: str | Iterable[str] | None = None,
+        produces: str | None = None,
+        cache_control: CacheControl | None = None,
+    ) -> None:
         if not (route_path and route_path.startswith(_PATH_SEPARATOR)):
             raise ValueError(f'Route path must start with {_PATH_SEPARATOR}')
         if not methods:
@@ -688,8 +705,11 @@ class PathRouter:
             self.verify_defaults(route_path, parameter_names, defaults, parameters, type_hints)
 
         # check that all handler parameters are set or have default values
-        required_parameters = {p.name for p in parameters
-                               if p.kind in _SIGNATURE_ALLOWED_PARAMETER_KINDS and p.default is inspect.Parameter.empty}
+        required_parameters = {
+            p.name
+            for p in parameters
+            if p.kind in _SIGNATURE_ALLOWED_PARAMETER_KINDS and p.default is inspect.Parameter.empty
+        }
 
         missing_parameters = required_parameters - parameter_names
         if defaults is not None:
@@ -717,7 +737,7 @@ class PathRouter:
             query_binding,
             body_binding,
             request_binding,
-            cache_control
+            cache_control,
         )
         entry.add_endpoint(methods, endpoint)
         if not contains_path_parameters:
@@ -743,10 +763,9 @@ class PathRouter:
 
         self.direct_mapping.update((sub_path(route_path, p), e) for p, e in router.direct_mapping.items())
 
-    def parse_route_path(self,
-                         route_path: str,
-                         signature: inspect.Signature | None,
-                         type_hints: Mapping[str, Any] | None) -> tuple[PathEntry, set[str]]:
+    def parse_route_path(
+        self, route_path: str, signature: inspect.Signature | None, type_hints: Mapping[str, Any] | None
+    ) -> tuple[PathEntry, set[str]]:
         entry = self.root
         parameter_names: set[str] = set()
 
@@ -783,13 +802,11 @@ class PathRouter:
 
         return entry, parameter_names
 
-    def parse_parameter(self,
-                        parameter: str,
-                        route_path: str,
-                        signature: inspect.Signature,
-                        type_hints: Mapping[str, Any]) -> tuple[type[PathParameter], str]:
+    def parse_parameter(
+        self, parameter: str, route_path: str, signature: inspect.Signature, type_hints: Mapping[str, Any]
+    ) -> tuple[type[PathParameter], str]:
         suffix_length = -len(self.path_parameter_end) if self.path_parameter_end else None
-        parameter_name = parameter[len(self.path_parameter_start):suffix_length]
+        parameter_name = parameter[len(self.path_parameter_start) : suffix_length]
         if not parameter_name or (self.path_parameter_end and not parameter.endswith(self.path_parameter_end)):
             raise ValueError(f'{route_path}: invalid path parameter definition {parameter}')
 
@@ -814,12 +831,14 @@ class PathRouter:
 
         return factory, parameter_name
 
-    def get_binding_parameter(self,
-                              route_path: str,
-                              parameter_names: set[str],
-                              parameters: list[inspect.Parameter],
-                              type_hints: Mapping[str, Any],
-                              binding_type: Any) -> tuple[str, Any] | None:
+    def get_binding_parameter(
+        self,
+        route_path: str,
+        parameter_names: set[str],
+        parameters: list[inspect.Parameter],
+        type_hints: Mapping[str, Any],
+        binding_type: Any,
+    ) -> tuple[str, Any] | None:
         is_request_binding = binding_type is Request
         if is_request_binding:
             bindings = [p for p in parameters if type_hints.get(p.name) in self.supported_request_types]
@@ -842,12 +861,14 @@ class PathRouter:
         args = get_args(type_hints[binding_name])
         return (binding_name, binding_type if is_request_binding else args[0])
 
-    def verify_defaults(self,
-                        route_path: str,
-                        parameter_names: set[str],
-                        defaults: Mapping[str, Any],
-                        parameters: list[inspect.Parameter],
-                        type_hints: Mapping[str, Any]) -> None:
+    def verify_defaults(
+        self,
+        route_path: str,
+        parameter_names: set[str],
+        defaults: Mapping[str, Any],
+        parameters: list[inspect.Parameter],
+        type_hints: Mapping[str, Any],
+    ) -> None:
         unused = parameter_names.intersection(defaults)
         if unused:
             raise ValueError(f'{route_path}: defaults {", ".join(unused)} not used')
@@ -879,9 +900,9 @@ class PathRouter:
             )
 
     def get_routes(self) -> Iterable[RouteDefinition]:
-        def walk_children(path: list[str | PathParameter],
-                          path_segment: str | PathParameter,
-                          entry: PathEntry) -> Iterable[RouteDefinition]:
+        def walk_children(
+            path: list[str | PathParameter], path_segment: str | PathParameter, entry: PathEntry
+        ) -> Iterable[RouteDefinition]:
             path.append(path_segment)
             try:
                 yield from walk_route_tree(path, entry)

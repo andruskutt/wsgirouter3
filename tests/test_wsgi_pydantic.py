@@ -29,8 +29,7 @@ def binder(data, result_type):
         return result_type(**data)
     except ValidationError as e:
         raise HTTPError(
-            HTTPStatus.UNPROCESSABLE_ENTITY,
-            {'_errors': [{'loc': e['loc'], 'type': e['type']} for e in e.errors()]}
+            HTTPStatus.UNPROCESSABLE_ENTITY, {'_errors': [{'loc': e['loc'], 'type': e['type']} for e in e.errors()]}
         ) from None
 
 
